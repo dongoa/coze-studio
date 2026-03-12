@@ -34,6 +34,44 @@ import { useSpaceStore, useRefreshSpaces } from '@coze-foundation/space-store';
 
 const { Text } = Typography;
 
+const normalizeImageUrl = (url?: string) => {
+  if (!url) {
+    return url;
+  }
+
+  if (typeof window === 'undefined') {
+    return url;
+  }
+
+  try {
+    const parsedUrl = new URL(url, window.location.origin);
+    const isLocalStoragePath =
+      parsedUrl.pathname.startsWith('/localstorage') ||
+      parsedUrl.pathname.startsWith('/local_storage');
+    const isLocalHost =
+      parsedUrl.hostname === 'localhost' || parsedUrl.hostname === '127.0.0.1';
+
+    if (isLocalStoragePath && isLocalHost) {
+      const normalizedPath = parsedUrl.pathname.startsWith('/localstorage')
+        ? parsedUrl.pathname.replace('/localstorage', '/local_storage')
+        : parsedUrl.pathname;
+      return `${window.location.protocol}//${window.location.host}${normalizedPath}${parsedUrl.search}${parsedUrl.hash}`;
+    }
+
+    if (
+      window.location.protocol === 'https:' &&
+      parsedUrl.protocol === 'http:'
+    ) {
+      parsedUrl.protocol = 'https:';
+      return parsedUrl.toString();
+    }
+
+    return parsedUrl.toString();
+  } catch {
+    return url;
+  }
+};
+
 export const BaseSpaceFormSelect = withField(
   forwardRef<SemiSelect, Omit<SelectProps, 'renderSelectedItem'>>(
     (props, ref) => {
@@ -69,7 +107,7 @@ export const BaseSpaceFormSelect = withField(
           renderSelectedItem={(optionNode: BotSpace) => (
             <div style={{ display: 'flex', alignItems: 'center' }}>
               <Avatar
-                src={optionNode.icon_url}
+                src={normalizeImageUrl(optionNode.icon_url)}
                 size="extra-extra-small"
                 style={{ flexShrink: 0 }}
               >
@@ -82,7 +120,7 @@ export const BaseSpaceFormSelect = withField(
           {operationalSpaceList.map(item => (
             <Select.Option value={item.id} {...item} key={item.id}>
               {item.icon_url ? (
-                <Avatar size="extra-small" src={item.icon_url} />
+                <Avatar size="extra-small" src={normalizeImageUrl(item.icon_url)} />
               ) : (
                 <IconCozTeamFill />
               )}

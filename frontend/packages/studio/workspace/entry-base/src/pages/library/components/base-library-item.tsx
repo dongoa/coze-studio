@@ -23,6 +23,44 @@ import {
   type ResourceInfo,
 } from '@coze-arch/bot-api/plugin_develop';
 
+const normalizeImageUrl = (url?: string) => {
+  if (!url) {
+    return url;
+  }
+
+  if (typeof window === 'undefined') {
+    return url;
+  }
+
+  try {
+    const parsedUrl = new URL(url, window.location.origin);
+    const isLocalStoragePath =
+      parsedUrl.pathname.startsWith('/localstorage') ||
+      parsedUrl.pathname.startsWith('/local_storage');
+    const isLocalHost =
+      parsedUrl.hostname === 'localhost' || parsedUrl.hostname === '127.0.0.1';
+
+    if (isLocalStoragePath && isLocalHost) {
+      const normalizedPath = parsedUrl.pathname.startsWith('/localstorage')
+        ? parsedUrl.pathname.replace('/localstorage', '/local_storage')
+        : parsedUrl.pathname;
+      return `${window.location.protocol}//${window.location.host}${normalizedPath}${parsedUrl.search}${parsedUrl.hash}`;
+    }
+
+    if (
+      window.location.protocol === 'https:' &&
+      parsedUrl.protocol === 'http:'
+    ) {
+      parsedUrl.protocol = 'https:';
+      return parsedUrl.toString();
+    }
+
+    return parsedUrl.toString();
+  } catch {
+    return url;
+  }
+};
+
 export const BaseLibraryItem: React.FC<{
   resourceInfo: ResourceInfo;
   defaultIcon?: string;
@@ -35,7 +73,7 @@ export const BaseLibraryItem: React.FC<{
         size="lg"
         className="overflow-hidden flex-shrink-0 mr-[12px] rounded-[12px]"
         data-testid="workspace.library.item.avatar"
-        src={resourceInfo.icon || defaultIcon}
+        src={normalizeImageUrl(resourceInfo.icon || defaultIcon)}
         type="bot"
       />
     )}

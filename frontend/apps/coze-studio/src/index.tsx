@@ -23,6 +23,116 @@ import { App } from './app';
 import './global.less';
 import './index.less';
 
+const normalizeImageUrl = (url?: string) => {
+  if (!url) {
+    return url;
+  }
+
+  if (typeof window === 'undefined') {
+    return url;
+  }
+
+  try {
+    const parsedUrl = new URL(url, window.location.origin);
+    const isLocalStoragePath =
+      parsedUrl.pathname.startsWith('/localstorage') ||
+      parsedUrl.pathname.startsWith('/local_storage');
+    const isLocalHost =
+      parsedUrl.hostname === 'localhost' || parsedUrl.hostname === '127.0.0.1';
+
+    if (isLocalStoragePath && isLocalHost) {
+      const normalizedPath = parsedUrl.pathname.startsWith('/localstorage')
+        ? parsedUrl.pathname.replace('/localstorage', '/local_storage')
+        : parsedUrl.pathname;
+      return `${window.location.protocol}//${window.location.host}${normalizedPath}${parsedUrl.search}${parsedUrl.hash}`;
+    }
+
+    if (
+      window.location.protocol === 'https:' &&
+      parsedUrl.protocol === 'http:'
+    ) {
+      parsedUrl.protocol = 'https:';
+      return parsedUrl.toString();
+    }
+
+    return parsedUrl.toString();
+  } catch {
+    return url;
+  }
+};
+
+const normalizeImageAttributes = (element: Element) => {
+  if (
+    !(element instanceof HTMLImageElement) &&
+    !(element instanceof HTMLSourceElement)
+  ) {
+    return;
+  }
+
+  const src = element.getAttribute('src');
+  const normalizedSrc = normalizeImageUrl(src || undefined);
+  if (normalizedSrc && normalizedSrc !== src) {
+    element.setAttribute('src', normalizedSrc);
+  }
+
+  const srcset = element.getAttribute('srcset');
+  if (!srcset) {
+    return;
+  }
+
+  const normalizedSrcset = srcset
+    .split(',')
+    .map(part => part.trim())
+    .filter(Boolean)
+    .map(part => {
+      const [urlPart, ...rest] = part.split(/\s+/);
+      const normalizedUrl = normalizeImageUrl(urlPart);
+      return [normalizedUrl || urlPart, ...rest].join(' ');
+    })
+    .join(', ');
+
+  if (normalizedSrcset !== srcset) {
+    element.setAttribute('srcset', normalizedSrcset);
+  }
+};
+
+const observeImageUrlNormalization = () => {
+  const normalizeTree = (root: ParentNode) => {
+    if (!('querySelectorAll' in root)) {
+      return;
+    }
+    (root as ParentNode)
+      .querySelectorAll('img,source')
+      .forEach(node => normalizeImageAttributes(node));
+  };
+
+  normalizeTree(document);
+
+  const observer = new MutationObserver(mutations => {
+    mutations.forEach(mutation => {
+      if (mutation.type === 'attributes') {
+        normalizeImageAttributes(mutation.target as Element);
+        return;
+      }
+
+      mutation.addedNodes.forEach(node => {
+        if (!(node instanceof Element)) {
+          return;
+        }
+        normalizeImageAttributes(node);
+        normalizeTree(node);
+      });
+    });
+  });
+
+  observer.observe(document.documentElement, {
+    attributes: true,
+    attributeFilter: ['src', 'srcset'],
+    childList: true,
+    subtree: true,
+  });
+};
+
 const initFlags = () => {
   pullFeatureFlags({
     timeout: 1000 * 4,
@@ -41,6 +151,7 @@ const main = () => {
   });
   // Import mdbox styles dynamically
   dynamicImportMdBoxStyle();
+  observeImageUrlNormalization();
 
   const $root = document.getElementById('root');
   if (!$root) {

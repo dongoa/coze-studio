@@ -20,6 +20,45 @@ import classnames from 'classnames';
 import { Image } from '@coze-arch/coze-design';
 
 import styles from './node-icon-outlined.module.less';
+
+export const normalizeImageUrl = (url?: string) => {
+  if (!url) {
+    return url;
+  }
+
+  if (typeof window === 'undefined') {
+    return url;
+  }
+
+  try {
+    const parsedUrl = new URL(url, window.location.origin);
+    const isLocalStoragePath =
+      parsedUrl.pathname.startsWith('/localstorage') ||
+      parsedUrl.pathname.startsWith('/local_storage');
+    const isLocalHost =
+      parsedUrl.hostname === 'localhost' || parsedUrl.hostname === '127.0.0.1';
+
+    if (isLocalStoragePath && isLocalHost) {
+      const normalizedPath = parsedUrl.pathname.startsWith('/localstorage')
+        ? parsedUrl.pathname.replace('/localstorage', '/local_storage')
+        : parsedUrl.pathname;
+      return `${window.location.protocol}//${window.location.host}${normalizedPath}${parsedUrl.search}${parsedUrl.hash}`;
+    }
+
+    if (
+      window.location.protocol === 'https:' &&
+      parsedUrl.protocol === 'http:'
+    ) {
+      parsedUrl.protocol = 'https:';
+      return parsedUrl.toString();
+    }
+
+    return parsedUrl.toString();
+  } catch {
+    return url;
+  }
+};
+
 export interface NodeIconOutlinedProps {
   borderRadius?: CSSProperties['borderRadius'];
   size?: number;
@@ -47,7 +86,7 @@ export const NodeIconOutlined: FC<NodeIconOutlinedProps> = ({
       style={{ borderRadius }}
       width={size}
       height={size}
-      src={icon}
+      src={normalizeImageUrl(icon)}
       preview={false}
     />
     {hideOutline ? null : (

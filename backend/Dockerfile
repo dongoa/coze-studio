@@ -3,18 +3,29 @@ FROM golang:1.24-alpine AS builder
 
 WORKDIR /app
 
+ARG GOPROXY
+ARG GOSUMDB
+ARG GONOSUMDB
+
 # Install build dependencies for Go
 RUN apk add --no-cache git gcc libc-dev
 
 # Copy go.mod and go.sum first to leverage Docker cache
 COPY backend/go.mod backend/go.sum ./
-RUN go mod download
+RUN if [ -n "$GOPROXY" ]; then go env -w GOPROXY=$GOPROXY; fi && \
+    if [ -n "$GOSUMDB" ]; then go env -w GOSUMDB=$GOSUMDB; fi && \
+    if [ -n "$GONOSUMDB" ]; then go env -w GONOSUMDB=$GONOSUMDB; fi
+RUN --mount=type=cache,target=/go/pkg/mod \
+    --mount=type=cache,target=/root/.cache/go-build \
+    go mod download
 
 # Copy the entire backend source code
 COPY backend/ ./
 
 # Build the Go application
-RUN go build -ldflags="-s -w" -o /app/opencoze main.go
+RUN --mount=type=cache,target=/go/pkg/mod \
+    --mount=type=cache,target=/root/.cache/go-build \
+    go build -ldflags="-s -w" -o /app/opencoze main.go
 
 
 # Stage 2: Final image
@@ -55,7 +66,7 @@ COPY backend/infra/coderunner/impl/script/sandbox.py /app/sandbox.py
 # Copy static resources
 # COPY backend/static /app/resources/static/
 COPY backend/conf /app/resources/conf/
-COPY docker/.env.example /app/.env
+COPY docker/.env /app/.env
 # COPY docker/.env.ve /app/.env
 # COPY docker/cert.pem /app/cert.pem
 # COPY docker/key.pem /app/key.pem

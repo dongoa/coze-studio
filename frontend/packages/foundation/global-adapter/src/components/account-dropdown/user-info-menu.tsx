@@ -28,6 +28,44 @@ const ellipsis = {
   showTooltip: true,
 };
 
+const normalizeImageUrl = (url?: string) => {
+  if (!url) {
+    return url;
+  }
+
+  if (typeof window === 'undefined') {
+    return url;
+  }
+
+  try {
+    const parsedUrl = new URL(url, window.location.origin);
+    const isLocalStoragePath =
+      parsedUrl.pathname.startsWith('/localstorage') ||
+      parsedUrl.pathname.startsWith('/local_storage');
+    const isLocalHost =
+      parsedUrl.hostname === 'localhost' || parsedUrl.hostname === '127.0.0.1';
+
+    if (isLocalStoragePath && isLocalHost) {
+      const normalizedPath = parsedUrl.pathname.startsWith('/localstorage')
+        ? parsedUrl.pathname.replace('/localstorage', '/local_storage')
+        : parsedUrl.pathname;
+      return `${window.location.protocol}//${window.location.host}${normalizedPath}${parsedUrl.search}${parsedUrl.hash}`;
+    }
+
+    if (
+      window.location.protocol === 'https:' &&
+      parsedUrl.protocol === 'http:'
+    ) {
+      parsedUrl.protocol = 'https:';
+      return parsedUrl.toString();
+    }
+
+    return parsedUrl.toString();
+  } catch {
+    return url;
+  }
+};
+
 export const UserInfoMenu = () => {
   const userInfo = useUserInfo();
   const userLabel = useUserLabel();
@@ -59,7 +97,7 @@ export const UserInfoMenu = () => {
                   >
                     <div className="bg-white rounded-full w-[16px] h-[16px] flex items-center justify-center">
                       <CozAvatar
-                        src={userLabel?.icon_url}
+                        src={normalizeImageUrl(userLabel?.icon_url)}
                         className="w-[12px] h-[12px] rounded-full"
                         type="person"
                         onClick={event => {
@@ -77,7 +115,7 @@ export const UserInfoMenu = () => {
               className="shrink-0"
             >
               <CozAvatar
-                src={userInfo.avatar_url}
+                src={normalizeImageUrl(userInfo.avatar_url)}
                 className="w-[32px] h-[32px] rounded-full"
                 type="person"
               />

@@ -18,7 +18,6 @@ package middleware
 
 import (
 	"context"
-	"os"
 	"strings"
 
 	"github.com/cloudwego/hertz/pkg/app"
@@ -36,7 +35,7 @@ import (
 
 var noNeedSessionCheckPath = map[string]bool{
 	"/api/passport/web/email/login/":       true,
-	"/api/passport/web/email/register/v2/": true,
+	"/api/passport/web/email/register/v2/test": true,
 }
 
 func SessionAuthMW() app.HandlerFunc {
@@ -93,11 +92,9 @@ func AdminAuthMW() app.HandlerFunc {
 		}
 
 		if baseConf.AdminEmails == "" {
-			baseConf.AdminEmails = os.Getenv(consts.AllowRegistrationEmail)
-		}
-
-		if baseConf.AdminEmails == "" {
-			logs.CtxWarnf(c, "[AdminAuthMW] admin emails is empty, you can set it by env %s", consts.AllowRegistrationEmail)
+			logs.CtxWarnf(c, "[AdminAuthMW] admin emails is empty")
+			ctx.Next(c)
+			return
 		}
 
 		adminEmails := strings.Split(baseConf.AdminEmails, ",")

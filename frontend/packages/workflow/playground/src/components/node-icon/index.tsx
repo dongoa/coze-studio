@@ -25,6 +25,7 @@ export {
   NodeIconOutlined,
   type NodeIconOutlinedProps,
 } from './node-icon-outlined';
+import { normalizeImageUrl } from './node-icon-outlined';
 interface NodeIconProps {
   nodeId: string;
   size?: number;
@@ -61,7 +62,7 @@ export const NodeIcon: FC<WithCustomStyle<NodeIconProps>> = props => {
     <div className={className}>
       <img
         className="object-cover"
-        src={nodeData.icon}
+        src={normalizeImageUrl(nodeData.icon)}
         alt={alt}
         style={{
           width: size || 'auto',

@@ -22,6 +22,43 @@ import AvatarDefault from '../../assets/avatar_default.png';
 
 import s from './index.module.less';
 const { Text } = Typography;
+const normalizeImageUrl = (url?: string) => {
+  if (!url) {
+    return url;
+  }
+
+  if (typeof window === 'undefined') {
+    return url;
+  }
+
+  try {
+    const parsedUrl = new URL(url, window.location.origin);
+    const isLocalStoragePath =
+      parsedUrl.pathname.startsWith('/localstorage') ||
+      parsedUrl.pathname.startsWith('/local_storage');
+    const isLocalHost =
+      parsedUrl.hostname === 'localhost' || parsedUrl.hostname === '127.0.0.1';
+
+    if (isLocalStoragePath && isLocalHost) {
+      const normalizedPath = parsedUrl.pathname.startsWith('/localstorage')
+        ? parsedUrl.pathname.replace('/localstorage', '/local_storage')
+        : parsedUrl.pathname;
+      return `${window.location.protocol}//${window.location.host}${normalizedPath}${parsedUrl.search}${parsedUrl.hash}`;
+    }
+
+    if (
+      window.location.protocol === 'https:' &&
+      parsedUrl.protocol === 'http:'
+    ) {
+      parsedUrl.protocol = 'https:';
+      return parsedUrl.toString();
+    }
+
+    return parsedUrl.toString();
+  } catch {
+    return url;
+  }
+};
 interface AvatarNameProps {
   avatar?: string;
   username?: string;
@@ -67,7 +104,7 @@ export const AvatarName = ({
     <Image
       width={AvatarSizeMap[size]}
       height={AvatarSizeMap[size]}
-      src={avatar || AvatarDefault}
+      src={normalizeImageUrl(avatar) || AvatarDefault}
       fallback={<img src={AvatarDefault} width={'100%'} height={'100%'} />}
       preview={false}
       className={s.avatar}
@@ -90,7 +127,7 @@ export const AvatarName = ({
           trigger={label?.name ? 'hover' : 'custom'}
         >
           <img
-            src={label?.icon}
+            src={normalizeImageUrl(label?.icon)}
             className={s['label-icon']}
             tabIndex={-1}
             onMouseDown={event => {

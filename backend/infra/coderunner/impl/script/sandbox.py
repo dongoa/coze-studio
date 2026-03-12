@@ -7,7 +7,9 @@ from typing import Dict, Literal
 
 Status = Literal["success", "error"]
 
-PKG_NAME = "jsr:@langchain/pyodide-sandbox@0.0.4"
+# PKG_NAME = "jsr:@langchain/pyodide-sandbox@0.0.4"
+
+PKG_NAME = "jsr:@langchain/pyodide-sandbox"
 
 @dataclasses.dataclass(kw_only=True)
 class Output:
@@ -198,7 +200,8 @@ if __name__ == "__main__":
         sandbox = Sandbox(**config)
 
         if params is not None:
-            code = prefix + f'args={json.dumps(params)}\n' + user_code + suffix
+            params_json = json.dumps(params, ensure_ascii=False)
+            code = prefix + f"args=json.loads({json.dumps(params_json, ensure_ascii=False)})\n" + user_code + suffix
         else:
             code = prefix + user_code + suffix
 

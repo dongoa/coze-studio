@@ -94,7 +94,7 @@ export interface UserUpdateProfileResponse {
 }
 /** Email password registration */
 export const PassportWebEmailRegisterV2Post = /*#__PURE__*/createAPI<PassportWebEmailRegisterV2PostRequest, PassportWebEmailRegisterV2PostResponse>({
-  "url": "/api/passport/web/email/register/v2/",
+  "url": "/api/passport/web/email/register/v2/test",
   "method": "POST",
   "name": "PassportWebEmailRegisterV2Post",
   "reqType": "PassportWebEmailRegisterV2PostRequest",
